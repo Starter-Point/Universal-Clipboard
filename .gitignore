@@ -1,0 +1,30 @@
+# runtime data, secrets, build output
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+backups/
+*.tar.gz
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+desktop/node_modules/
+dist/
+
+# android build output and signing keys
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
+
+.env
+*.log
+*.pem
+*.key
+*.keystore
+*.p12
+*.jks
+*.pfx
+.DS_Store
