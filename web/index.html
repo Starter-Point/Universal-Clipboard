@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171b">
+<title>Universal Clipboard</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+<!-- shown in a browser only: offers the native app for this OS -->
+<aside id="getApp" class="getapp" hidden>
+  <img src="icon.svg" alt="" width="32" height="32">
+  <div class="body"><b id="gaTitle"></b><span id="gaText"></span></div>
+  <a id="gaBtn" class="btn primary"></a>
+  <button id="gaClose" class="icon-btn" aria-label="Закрити" title="Більше не показувати"><svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></svg></button>
+</aside>
+
+<!-- ===== setup / login ===== -->
+<section id="setup" class="view" hidden>
+  <div class="setup-card">
+    <div class="brand"><img src="icon.svg" alt="" width="40" height="40"><div><h1>Universal Clipboard</h1><p class="muted">Спільний буфер для всіх ваших пристроїв</p></div></div>
+    <label class="field"><span>Адреса сервера</span>
+      <div class="row"><input id="srv" type="url" placeholder="clipboard.example.com" autocomplete="url" spellcheck="false"><button id="srvCheck" class="btn">Перевірити</button></div>
+    </label>
+    <p id="srvStatus" class="hint"></p>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-mode="login" role="tab">Вхід</button>
+      <button class="tab" data-mode="pair" role="tab">За кодом</button>
+      <button class="tab" data-mode="register" role="tab">Новий акаунт</button>
+    </div>
+    <form id="authForm" autocomplete="on">
+      <label class="field" data-for="login register"><span>Ім'я користувача</span><input id="user" autocomplete="username" spellcheck="false"></label>
+      <label class="field" data-for="login register"><span>Пароль</span><input id="pass" type="password" autocomplete="current-password"></label>
+      <label class="field" data-for="register"><span>Пароль ще раз</span><input id="pass2" type="password" autocomplete="new-password"></label>
+      <label class="field" data-for="pair"><span>Код з іншого пристрою</span><input id="pairCode" placeholder="XXXX-XXXX-XXXX-XXXX" spellcheck="false" autocapitalize="characters"></label>
+      <label class="field"><span>Назва цього пристрою</span><input id="devName" maxlength="64"></label>
+      <p class="hint" data-for="register">Пароль шифрує ваш буфер на цьому пристрої. Сервер його не знає, тож відновити забутий пароль неможливо.</p>
+      <p class="hint" data-for="pair">Код створюється на вже підключеному пристрої: Налаштування → Пристрої → «Підключити пристрій». Діє 10 хвилин.</p>
+      <button id="authBtn" class="btn primary wide" type="submit">Увійти</button>
+      <p id="authErr" class="error" role="alert"></p>
+    </form>
+  </div>
+</section>
+
+<!-- ===== main: history ===== -->
+<section id="main" class="view" hidden>
+  <header class="top">
+    <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 0 1 5.2 10.4l4 4-1.4 1.4-4-4A6.5 6.5 0 1 1 10.5 4Zm0 2a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z"/></svg>
+      <input id="q" type="search" placeholder="Пошук" autocomplete="off" spellcheck="false" aria-label="Пошук"></div>
+    <button id="addBtn" class="icon-btn" title="Додати текст або файл" aria-label="Додати"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
+    <button id="setBtn" class="icon-btn" title="Налаштування" aria-label="Налаштування"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3.5h-4L10.7 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button>
+  </header>
+  <nav class="chips" id="chips">
+    <button class="chip active" data-f="all">Усе</button>
+    <button class="chip" data-f="text">Текст</button>
+    <button class="chip" data-f="link">Посилання</button>
+    <button class="chip" data-f="image">Зображення</button>
+    <button class="chip" data-f="file">Файли</button>
+    <button class="chip" data-f="pinned">Закріплені</button>
+  </nav>
+  <div id="notice" class="notice" hidden></div>
+  <div id="pasteBar" class="paste-bar" hidden>
+    <button id="pasteBtn" class="btn primary">Надіслати з буфера телефону</button>
+    <p class="hint">Android не дає застосункам читати буфер у фоні. Надсилайте кнопкою вище або через «Поділитися» → Universal Clipboard.</p>
+  </div>
+  <ul id="list" class="list" role="listbox" aria-label="Історія буфера"></ul>
+  <div id="empty" class="empty" hidden></div>
+  <footer class="status">
+    <span id="dot" class="dot"></span><span id="statusText">Підключення…</span>
+    <span class="spacer"></span><span id="srvHost" class="muted"></span>
+  </footer>
+</section>
+
+<!-- ===== settings ===== -->
+<section id="settings" class="view" hidden>
+  <header class="top">
+    <button id="backBtn" class="icon-btn" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="m14.7 5.3 1.4 1.4L10.8 12l5.3 5.3-1.4 1.4L8 12z"/></svg></button>
+    <h2>Налаштування</h2>
+  </header>
+  <nav class="tabs" id="setTabs">
+    <button class="tab active" data-tab="general">Загальні</button>
+    <button class="tab" data-tab="devices">Пристрої</button>
+    <button class="tab" data-tab="history">Історія</button>
+    <button class="tab" data-tab="admin" id="adminTab" hidden>Сервер</button>
+  </nav>
+  <div class="scroll">
+    <div class="pane" data-pane="general">
+      <h3>Сервер</h3>
+      <div class="card">
+        <div class="kv"><span>Сервер</span><b id="sServer"></b></div>
+        <div class="kv"><span>Обліковий запис</span><b id="sUser"></b></div>
+        <div class="kv"><span>Стан</span><b id="sState"></b></div>
+        <div class="kv"><span>Сховище</span><b id="sUsage"></b></div>
+        <div class="row gap"><button id="changeSrv" class="btn">Змінити сервер</button><button id="logout" class="btn danger">Вийти</button></div>
+        <details class="pwd">
+          <summary>Змінити пароль</summary>
+          <label class="field"><span>Поточний пароль</span><input id="pwOld" type="password" autocomplete="current-password"></label>
+          <label class="field"><span>Новий пароль</span><input id="pwNew" type="password" autocomplete="new-password"></label>
+          <label class="field"><span>Новий пароль ще раз</span><input id="pwNew2" type="password" autocomplete="new-password"></label>
+          <label class="sw"><input type="checkbox" id="pwOut" checked><span>Від'єднати всі інші пристрої</span></label>
+          <button class="btn primary" id="pwBtn">Змінити пароль</button>
+          <p class="hint" id="pwMsg"></p>
+        </details>
+      </div>
+      <h3>Синхронізація</h3>
+      <div class="card">
+        <label class="sw"><input type="checkbox" id="oSync"><span>Синхронізація активна</span></label>
+        <label class="field inline" data-native><span>Що надсилати</span><select id="oSendMode"><option value="auto">Усе скопійоване</option><option value="manual">Лише Ctrl+Alt+C</option></select></label>
+        <p class="hint" data-native>«Лише Ctrl+Alt+C»: звичайний Ctrl+C лишається на цьому пристрої, у спільний буфер іде тільки скопійоване через Ctrl+Alt+C.</p>
+        <label class="sw" data-web><input type="checkbox" id="oReadOnOpen"><span>Надсилати вміст буфера, коли відкриваю застосунок</span></label>
+        <label class="sw"><input type="checkbox" id="oAutoClip"><span>Одразу записувати нові елементи в локальний буфер</span></label>
+        <p class="hint">Вимкнено: нові елементи з'являються лише в історії, а в буфер потрапляє те, що ви оберете.</p>
+        <label class="sw"><input type="checkbox" id="oImages"><span>Надсилати зображення</span></label>
+        <label class="sw" data-native><input type="checkbox" id="oFiles"><span>Надсилати файли</span></label>
+        <label class="field inline" data-native><span>Автонадсилання файлів до, МБ</span><input id="oFileMB" type="number" min="0" max="10000"></label>
+        <label class="field" data-native><span>Не надсилати із застосунків (через кому)</span><input id="oExclude" placeholder="keepass.exe, 1password.exe" spellcheck="false"></label>
+        <p class="hint" data-native>Скопійоване з менеджерів паролів, які позначають свої дані (KeePass, KeePassXC, 1Password, Bitwarden), не надсилається ніколи.</p>
+      </div>
+      <div data-native>
+        <h3>Клавіші</h3>
+        <div class="card" id="hotkeys"></div>
+        <p class="hint" id="hkInfo"></p>
+        <h3>Система</h3>
+        <div class="card">
+          <label class="sw"><input type="checkbox" id="oAutostart"><span>Запускати разом із системою</span></label>
+          <label class="sw"><input type="checkbox" id="oAutoUpdate"><span>Оновлювати автоматично</span></label>
+          <div class="kv"><span>Версія</span><b id="sVersion"></b></div>
+          <div class="row gap"><button id="updBtn" class="btn">Перевірити оновлення</button></div>
+          <p class="hint" id="updInfo"></p>
+          <div class="kv"><span>Сесія</span><b id="sSession"></b></div>
+          <div class="kv"><span>Відстеження буфера</span><b id="sWatcher"></b></div>
+          <p class="hint" id="watchInfo"></p>
+        </div>
+      </div>
+      <div data-android>
+        <h3>Фонова робота</h3>
+        <div class="card">
+          <p class="hint">Застосунок постійно на зв'язку з сервером (сповіщення «Universal Clipboard працює»): нове з комп'ютера приходить сповіщенням або одразу в буфер телефону.</p>
+          <label class="sw"><input type="checkbox" id="oBgSend"><span>Надсилати скопійоване на телефоні у фоні</span></label>
+          <label class="sw"><input type="checkbox" id="oAClip"><span>Записувати нове з інших пристроїв у буфер телефону</span></label>
+          <label class="sw"><input type="checkbox" id="oNotify"><span>Показувати сповіщення про нові елементи</span></label>
+          <label class="sw"><input type="checkbox" id="oAUpdate"><span>Оновлювати застосунок автоматично</span></label>
+          <div class="row gap"><span class="hint" id="aVersion"></span><button class="btn" id="aUpdBtn">Перевірити оновлення</button></div>
+          <div class="kv"><span>Поверх інших застосунків</span><b id="aOverlay"></b></div>
+          <div class="kv"><span>Доступ до журналу (adb)</span><b id="aLogs"></b></div>
+          <div class="kv"><span>Без обмежень батареї</span><b id="aBattery"></b></div>
+          <div class="kv"><span>Фонове читання буфера</span><b id="aWatch"></b></div>
+          <div class="row gap"><button class="btn" id="aOverlayBtn">Дозволити поверх застосунків</button><button class="btn" id="aBatteryBtn">Вимкнути економію батареї</button></div>
+          <p class="hint">Android 10+ не дає застосункам читати буфер у фоні. Щоб скопійоване надсилалося саме, один раз підключіть телефон до комп'ютера (USB-налагодження) і виконайте:</p>
+          <div class="code small" id="aAdb"></div>
+          <p class="hint">Потім відкрийте застосунок: Android 13+ спитає «Дозволити доступ до всіх журналів пристрою?» — натисніть «Дозволити». Скопіюйте щось в іншому застосунку — тут з'явиться «✓ працює».</p>
+          <p class="hint">Без цього скопійоване надсилається при відкритті застосунку, плиткою «Надіслати буфер» у шторці (додайте її в швидкі налаштування) або кнопкою в сповіщенні. На Xiaomi також дозвольте «Автозапуск» і «Відображати спливаючі вікна у фоні» в налаштуваннях застосунку.</p>
+        </div>
+      </div>
+      <div data-web>
+        <h3>Застосунки</h3>
+        <div class="card">
+          <p class="hint">Застосунок на комп'ютері сам надсилає все скопійоване і відкривається по Ctrl+Alt+V.</p>
+          <div class="row gap">
+            <a class="btn" href="download/universal-clipboard-windows-x64-setup.exe" download>Windows (.exe)</a>
+            <a class="btn" href="download/universal-clipboard-debian-amd64.deb" download>Debian / Ubuntu (.deb)</a>
+            <a class="btn" href="download/universal-clipboard-android.apk" download>Android (.apk)</a>
+          </div>
+          <p class="hint">Android: відкрийте цю сторінку в Chrome → меню ⋮ → «Встановити застосунок» (або «Додати на головний екран»).</p>
+        </div>
+      </div>
+      <h3>Вигляд</h3>
+      <div class="card">
+        <label class="field inline"><span>Тема</span><select id="oTheme"><option value="">Як у системі</option><option value="light">Світла</option><option value="dark">Темна</option></select></label>
+      </div>
+      <p class="hint center" id="aboutLine"></p>
+    </div>
+
+    <div class="pane" data-pane="devices" hidden>
+      <div class="card">
+        <button id="pairBtn" class="btn primary wide">Підключити пристрій</button>
+        <div id="pairOut" hidden><p class="hint">Введіть цей код на новому пристрої (вкладка «За кодом»). Діє 10 хвилин, лише один раз.</p><div id="pairCodeOut" class="code"></div></div>
+      </div>
+      <ul id="devList" class="devlist"></ul>
+    </div>
+
+    <div class="pane" data-pane="admin" hidden>
+      <h3>Сервер</h3>
+      <div class="card">
+        <label class="field inline"><span>Реєстрація нових користувачів</span><select id="aReg"><option value="open">Відкрита</option><option value="closed">Закрита</option></select></label>
+        <label class="field inline"><span>Максимум користувачів</span><input id="aMaxUsers" type="number" min="0" placeholder="0"></label>
+        <p class="hint">Ліміти за замовчуванням для всіх, кому ви не задали власних (0 — без обмежень):</p>
+        <div class="limits">
+          <label><span>Один файл, МБ</span><input id="aDefItem" type="number" min="0"></label>
+          <label><span>Сховище, МБ</span><input id="aDefQuota" type="number" min="0"></label>
+          <label><span>Елементів</span><input id="aDefItems" type="number" min="0"></label>
+          <label><span>Зберігати днів</span><input id="aDefDays" type="number" min="0"></label>
+        </div>
+        <button id="aSave" class="btn">Зберегти</button>
+      </div>
+      <h3>Користувачі</h3>
+      <p class="hint">Адмін не має окремих лімітів: свої ви змінюєте так само, як іншим. Порожнє поле — ліміт за замовчуванням. Вмісту буферів адмін не бачить — він зашифрований.</p>
+      <ul id="aUsers" class="userlist"></ul>
+    </div>
+
+    <div class="pane" data-pane="history" hidden>
+      <div class="card">
+        <label class="field inline"><span>Зберігати днів (0 — максимум сервера)</span><input id="hDays" type="number" min="0"></label>
+        <label class="field inline"><span>Максимум елементів</span><input id="hMax" type="number" min="0"></label>
+        <label class="field inline"><span>Повторне копіювання</span><select id="hDup"><option value="bump">Піднімає наявний запис</option><option value="new">Створює новий запис</option></select></label>
+        <p class="hint" id="hLimits"></p>
+        <button id="hSave" class="btn">Зберегти</button>
+      </div>
+      <div class="card">
+        <p class="hint">Видаляє всі елементи, крім закріплених, на всіх пристроях.</p>
+        <button id="hClear" class="btn danger">Очистити історію</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== add dialog ===== -->
+<dialog id="addDlg">
+  <form method="dialog" class="dlg">
+    <h3>Додати до буфера</h3>
+    <textarea id="addText" rows="5" placeholder="Текст або посилання"></textarea>
+    <label class="btn wide file-btn">Вибрати файли…<input id="addFiles" type="file" multiple hidden></label>
+    <div class="row gap end"><button value="cancel" class="btn">Скасувати</button><button id="addOk" value="ok" class="btn primary">Надіслати</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

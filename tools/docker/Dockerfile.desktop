@@ -1,0 +1,12 @@
+# Build + test toolchain for the desktop client (Linux .deb and Windows .exe cross-build).
+FROM rust:1.92-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev file \
+      nodejs npm mingw-w64 nsis \
+      xvfb xdotool xclip imagemagick x11-utils dbus-x11 at-spi2-core \
+      sway wl-clipboard grim fonts-noto-color-emoji fonts-dejavu-core python3-tk \
+    && rm -rf /var/lib/apt/lists/*
+# Tauri's NSIS template needs Win/RestartManager.nsh (NSIS ≥ 3.09); bookworm ships 3.08
+RUN curl -sfL https://raw.githubusercontent.com/kichik/nsis/master/Include/Win/RestartManager.nsh -o /usr/share/nsis/Include/Win/RestartManager.nsh
+RUN rustup target add x86_64-pc-windows-gnu && npm install -g @tauri-apps/cli@2
+WORKDIR /src/desktop

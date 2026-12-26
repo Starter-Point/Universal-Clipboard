@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="send" android:enabled="true" android:icon="@drawable/ic_tile"
+        android:shortcutShortLabel="@string/send_clipboard">
+        <intent android:action="ua.starterpoint.clipboard.SEND_CLIPBOARD"
+            android:targetPackage="ua.starterpoint.clipboard"
+            android:targetClass="ua.starterpoint.clipboard.MainActivity" />
+    </shortcut>
+</shortcuts>

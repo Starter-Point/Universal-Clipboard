@@ -1,0 +1,12 @@
+# Optional config file: copy into the data volume as /data/ucb.conf (environment variables win).
+UCB_PUBLIC_URL=https://clipboard.example.com
+# first = only the first account can register, open = anyone, closed = nobody
+UCB_REGISTRATION=first
+# limit for one clipboard item (files/images), MB
+UCB_MAX_ITEM_MB=100
+# storage per user, MB (0 = unlimited)
+UCB_QUOTA_MB=2048
+# upper bound for history retention; users can choose less (0 = keep forever)
+UCB_RETENTION_DAYS=30
+# upper bound for items per user, pinned items not counted (0 = unlimited)
+UCB_MAX_ITEMS=500

@@ -1,0 +1,7 @@
+{
+  "uuid": "universal-clipboard@starterpoint.com.ua",
+  "name": "Universal Clipboard",
+  "description": "Bridges the GNOME (Wayland) clipboard to the Universal Clipboard desktop app. GNOME does not let regular apps watch the clipboard in the background; this extension does it for them.",
+  "shell-version": ["45", "46", "47", "48", "49"],
+  "url": "https://github.com/Starter-Point/Universal-Clipboard"
+}

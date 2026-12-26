@@ -1,0 +1,24 @@
+# Universal Clipboard server — self-hosting example.
+# Start:   docker compose up -d
+# Then put it behind HTTPS (Caddy/Traefik/nginx or a Cloudflare tunnel), see README.md.
+services:
+  clipboard:
+    image: universal-clipboard:latest
+    build: .
+    container_name: universal-clipboard
+    restart: unless-stopped
+    environment:
+      UCB_PUBLIC_URL: https://clipboard.example.com
+      UCB_REGISTRATION: first      # first | open | closed
+      UCB_MAX_ITEM_MB: 100
+      UCB_QUOTA_MB: 2048
+      UCB_RETENTION_DAYS: 30
+      UCB_MAX_ITEMS: 500
+    volumes:
+      - clipboard-data:/data       # database + encrypted blobs; back this up
+      - ./dist:/app/web/download:ro  # optional: desktop installers offered on the web page
+    ports:
+      - "127.0.0.1:8080:8080"      # only the reverse proxy should reach it
+
+volumes:
+  clipboard-data:
